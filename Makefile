@@ -27,10 +27,11 @@ PKG_TARGET  ?= node20-linux-x64
 LOCAL_NAME  ?= mdkit-linux-x64
 endif
 
-# platform-name : pkg-target pairs used by `binaries`
-PKG_PLATFORMS = darwin-arm64:node20-macos-arm64 \
-                darwin-x64:node20-macos-x64 \
-                linux-x64:node20-linux-x64
+# platform-name : pkg-target : pkg-version pairs used by `binaries`
+# linux needs pkg 6.4.x: newer pkg-fetch releases dropped linux base binaries
+PKG_PLATFORMS = darwin-arm64:node20-macos-arm64:@yao-pkg/pkg \
+                darwin-x64:node20-macos-x64:@yao-pkg/pkg \
+                linux-x64:node20-linux-x64:@yao-pkg/pkg@6.4.0
 
 .PHONY: all deps build test binary binaries install uninstall release clean
 
@@ -55,9 +56,9 @@ binary: build
 binaries: build
 	@mkdir -p release
 	@for entry in $(PKG_PLATFORMS); do \
-		name=$${entry%%:*}; target=$${entry##*:}; \
-		echo "==> building release/mdkit-$$name ($$target)"; \
-		npx @yao-pkg/pkg . --target $$target --output release/mdkit-$$name || exit 1; \
+		name=$${entry%%:*}; rest=$${entry#*:}; target=$${rest%%:*}; pkger=$${rest#*:}; \
+		echo "==> building release/mdkit-$$name ($$target via $$pkger)"; \
+		npx -y $$pkger . --target $$target --output release/mdkit-$$name || exit 1; \
 	done
 	@ls -lh release/
 
