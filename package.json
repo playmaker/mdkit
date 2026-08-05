@@ -1,5 +1,5 @@
 {
-  "name": "@playmaker/mdkit",
+  "name": "@zongchenghao/mdkit",
   "version": "0.1.0",
   "description": "Convert Markdown to HTML / PDF / PNG, MPE-style pipeline (markdown-it + KaTeX + Mermaid)",
   "license": "MIT",

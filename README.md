@@ -18,7 +18,7 @@ A command-line tool that converts Markdown to **HTML / PDF / PNG**. The renderin
 Requires Node.js >= 18. Dependencies are installed automatically (like `mmdc`).
 
 ```bash
-npm install -g @playmaker/mdkit
+npm install -g @zongchenghao/mdkit
 ```
 
 ### From source

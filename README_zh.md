@@ -18,7 +18,7 @@ Markdown 转 **HTML / PDF / PNG** 的命令行工具。渲染管线与 [Markdown
 需要 Node.js >= 18，依赖会自动安装（和 `mmdc` 一样）。
 
 ```bash
-npm install -g @playmaker/mdkit
+npm install -g @zongchenghao/mdkit
 ```
 
 ### 源码安装
