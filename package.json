@@ -1,0 +1,53 @@
+{
+  "name": "mdkit",
+  "version": "0.1.0",
+  "description": "Convert Markdown to HTML / PDF / PNG, MPE-style pipeline (markdown-it + KaTeX + Mermaid)",
+  "license": "MIT",
+  "type": "commonjs",
+  "bin": {
+    "mdkit": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@vscode/markdown-it-katex": "^1.1.2",
+    "chalk": "^4.1.2",
+    "commander": "^12.1.0",
+    "highlight.js": "^11.10.0",
+    "katex": "^0.16.11",
+    "markdown-it": "^14.1.0",
+    "markdown-it-emoji": "^3.0.0",
+    "markdown-it-footnote": "^4.0.0",
+    "markdown-it-sub": "^2.0.0",
+    "markdown-it-sup": "^2.0.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "mermaid": "^11.4.1",
+    "puppeteer": "^24.0.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.10.0",
+    "@yao-pkg/pkg": "^6.10.0",
+    "typescript": "^5.7.0"
+  },
+  "pkg": {
+    "assets": [
+      "node_modules/mermaid/dist/mermaid.min.js",
+      "node_modules/katex/dist/**/*",
+      "node_modules/highlight.js/styles/github.css"
+    ],
+    "targets": [
+      "node20-macos-arm64"
+    ],
+    "outputPath": "dist"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
