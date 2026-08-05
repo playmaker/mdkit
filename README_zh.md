@@ -13,29 +13,26 @@ Markdown 转 **HTML / PDF / PNG** 的命令行工具。渲染管线与 [Markdown
 
 ## 安装
 
-### 二进制安装（推荐）
+### npm 安装（推荐）
 
-从 [Releases](../../releases) 下载对应平台的二进制：
-
-| 平台 | 文件 |
-| --- | --- |
-| macOS（Apple Silicon） | `mdkit-darwin-arm64` |
-| macOS（Intel） | `mdkit-darwin-x64` |
-| Linux（x64） | `mdkit-linux-x64` |
+需要 Node.js >= 18，依赖会自动安装（和 `mmdc` 一样）。
 
 ```bash
-chmod +x mdkit-darwin-arm64
-sudo mv mdkit-darwin-arm64 /usr/local/bin/mdkit
+npm install -g @playmaker/mdkit
 ```
 
 ### 源码安装
 
 ```bash
+git clone https://github.com/playmaker/mdkit.git
+cd mdkit
 make deps && make build
 make install          # 安装到 /usr/local/bin/mdkit
 ```
 
-### 自行打包二进制
+### 独立二进制（可选）
+
+目标机器无需 Node.js，但产物约 250 MB：
 
 ```bash
 make binary           # 当前平台 -> dist/mdkit

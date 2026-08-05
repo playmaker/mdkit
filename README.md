@@ -13,29 +13,26 @@ A command-line tool that converts Markdown to **HTML / PDF / PNG**. The renderin
 
 ## Install
 
-### From binaries (recommended)
+### npm (recommended)
 
-Download the binary for your platform from the [Releases](../../releases) page:
-
-| Platform | Asset |
-| --- | --- |
-| macOS (Apple Silicon) | `mdkit-darwin-arm64` |
-| macOS (Intel) | `mdkit-darwin-x64` |
-| Linux (x64) | `mdkit-linux-x64` |
+Requires Node.js >= 18. Dependencies are installed automatically (like `mmdc`).
 
 ```bash
-chmod +x mdkit-darwin-arm64
-sudo mv mdkit-darwin-arm64 /usr/local/bin/mdkit
+npm install -g @playmaker/mdkit
 ```
 
 ### From source
 
 ```bash
+git clone https://github.com/playmaker/mdkit.git
+cd mdkit
 make deps && make build
 make install          # installs to /usr/local/bin/mdkit
 ```
 
-### Build a standalone binary yourself
+### Standalone binary (optional)
+
+No Node.js required on the target machine — builds a ~250 MB single binary:
 
 ```bash
 make binary           # current platform -> dist/mdkit
