@@ -6,11 +6,17 @@ const SYSTEM_CHROME_PATHS = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
   '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
   '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/snap/bin/chromium',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
 ];
 
 function launchOptions(): { headless: true; executablePath?: string } {
+  // puppeteer reads PUPPETEER_EXECUTABLE_PATH itself, just make sure it points somewhere
+  const fromEnv = process.env.PUPPETEER_EXECUTABLE_PATH;
+  if (fromEnv && fs.existsSync(fromEnv)) return { headless: true };
   try {
     const bundled = puppeteer.executablePath();
     if (bundled && fs.existsSync(bundled)) return { headless: true };
@@ -19,7 +25,10 @@ function launchOptions(): { headless: true; executablePath?: string } {
   }
   const system = SYSTEM_CHROME_PATHS.find((p) => fs.existsSync(p));
   if (system) return { headless: true, executablePath: system };
-  return { headless: true };
+  throw new Error(
+    '未找到 Chrome/Chromium，无法导出 PDF/PNG（HTML 导出不受影响）。' +
+      '请安装 Google Chrome，或设置环境变量 PUPPETEER_EXECUTABLE_PATH 指向 chrome 可执行文件。',
+  );
 }
 
 export interface ExportOptions {

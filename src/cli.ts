@@ -114,7 +114,7 @@ program
   .option('-t, --title <title>', '文档标题（默认取首个一级标题）')
   .option('--page-format <format>', 'PDF 纸张大小', 'A4')
   .option('--scale <n>', 'PNG 缩放倍率', '2')
-  .version('0.1.0')
+  .version(require('../package.json').version as string)
   .action(async (input: string, opts: CliOptions) => {
     try {
       await run(input, opts);

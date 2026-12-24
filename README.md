@@ -21,6 +21,17 @@ Requires Node.js >= 18. Dependencies are installed automatically (like `mmdc`).
 npm install -g @zongchenghao/mdkit
 ```
 
+### Prebuilt binary (no Node.js)
+
+Download from [GitHub Releases](https://github.com/playmaker/mdkit/releases) — available for macOS (arm64 / x64) and Linux (x64 / arm64):
+
+```bash
+curl -L https://github.com/playmaker/mdkit/releases/latest/download/mdkit-darwin-arm64 -o mdkit   # or mdkit-darwin-x64 / mdkit-linux-x64 / mdkit-linux-arm64
+chmod +x mdkit && sudo mv mdkit /usr/local/bin/
+```
+
+Each release also ships `SHASUMS256.txt` for verification.
+
 ### From source
 
 ```bash
@@ -30,13 +41,13 @@ make deps && make build
 make install          # installs to /usr/local/bin/mdkit
 ```
 
-### Standalone binary (optional)
+### Build the binary yourself
 
-No Node.js required on the target machine — builds a ~250 MB single binary:
+Builds a ~250 MB single binary for the current platform:
 
 ```bash
 make binary           # current platform -> dist/mdkit
-make binaries         # all platforms -> release/
+make binaries         # all platforms (macOS arm64/x64, Linux x64/arm64) -> release/ + SHASUMS256.txt
 ```
 
 ## Usage
@@ -61,8 +72,8 @@ mdkit doc.md -f pdf --page-format Letter
 
 ## Notes
 
-- PDF/PNG export needs a Chrome/Chromium binary: a puppeteer-managed Chrome (`npx puppeteer browsers install chrome`), or a system-installed Chrome is auto-detected.
-- Cross-compiling binaries for other platforms: `make binaries` covers macOS arm64/x64 and Linux x64; add targets in the Makefile for more.
+- PDF/PNG export needs a Chrome/Chromium binary, which is **not** bundled: a puppeteer-managed Chrome (`npx puppeteer browsers install chrome`), a system-installed Chrome, or `PUPPETEER_EXECUTABLE_PATH` pointing at one. HTML export works without it.
+- Releases: pushing a `v*` tag makes GitHub Actions build all platforms natively and publish the GitHub Release. Locally, `make binaries` cross-compiles all platforms, and `make release` uploads them (requires `gh`).
 
 ## License
 

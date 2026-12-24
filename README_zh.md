@@ -21,6 +21,17 @@ Markdown 转 **HTML / PDF / PNG** 的命令行工具。渲染管线与 [Markdown
 npm install -g @zongchenghao/mdkit
 ```
 
+### 预编译二进制（无需 Node.js）
+
+从 [GitHub Releases](https://github.com/playmaker/mdkit/releases) 下载，支持 macOS（arm64 / x64）与 Linux（x64 / arm64）：
+
+```bash
+curl -L https://github.com/playmaker/mdkit/releases/latest/download/mdkit-darwin-arm64 -o mdkit   # 或 mdkit-darwin-x64 / mdkit-linux-x64 / mdkit-linux-arm64
+chmod +x mdkit && sudo mv mdkit /usr/local/bin/
+```
+
+每个 Release 附带 `SHASUMS256.txt` 供校验。
+
 ### 源码安装
 
 ```bash
@@ -30,13 +41,13 @@ make deps && make build
 make install          # 安装到 /usr/local/bin/mdkit
 ```
 
-### 独立二进制（可选）
+### 自行编译二进制
 
 目标机器无需 Node.js，但产物约 250 MB：
 
 ```bash
 make binary           # 当前平台 -> dist/mdkit
-make binaries         # 所有平台 -> release/
+make binaries         # 所有平台（macOS arm64/x64、Linux x64/arm64）-> release/ + SHASUMS256.txt
 ```
 
 ## 使用
@@ -61,8 +72,8 @@ mdkit doc.md -f pdf --page-format Letter
 
 ## 说明
 
-- PDF/PNG 导出需要 Chrome/Chromium：puppeteer 自带的 Chrome（`npx puppeteer browsers install chrome`），或自动探测系统已安装的 Chrome。
-- 跨平台编译：`make binaries` 覆盖 macOS arm64/x64 与 Linux x64，更多平台可在 Makefile 中追加 target。
+- PDF/PNG 导出需要 Chrome/Chromium（**不包含**在二进制内）：puppeteer 自带的 Chrome（`npx puppeteer browsers install chrome`）、系统已安装的 Chrome，或通过 `PUPPETEER_EXECUTABLE_PATH` 指定。HTML 导出不受影响。
+- 发布流程：推送 `v*` tag 后，GitHub Actions 会在各平台原生构建并自动创建 GitHub Release。本地可用 `make binaries` 交叉编译全部平台，`make release` 上传发布（需要 `gh`）。
 
 ## License
 
