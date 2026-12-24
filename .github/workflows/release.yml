@@ -1,8 +1,11 @@
 name: Release
 
-# Push a tag (v0.1.0) to build all platform binaries natively and publish
-# them to a GitHub Release with SHA256 checksums. Manual runs only build
-# and upload workflow artifacts, without publishing.
+# Push a tag (v0.1.0) to build all platform binaries and publish them to a
+# GitHub Release with SHA256 checksums. Manual runs only build and upload
+# workflow artifacts, without publishing.
+#
+# A release that already exists for the tag (e.g. a hand-written draft) is
+# reused: its notes are kept, the binaries are attached and it is published.
 
 on:
   push:
@@ -13,31 +16,25 @@ on:
 permissions:
   contents: write
 
+env:
+  # the binary finds Chrome on the user's machine; no need to download one here
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+
 jobs:
-  build:
+  linux:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          # both macOS targets on one Intel runner image: pkg cross-compiles
-          # arm64 <-> x64 on macOS in about a minute with prebuilt base binaries
-          - os: macos-15
-            target: node20-macos-arm64
-            name: darwin-arm64
-          - os: macos-15
-            target: node20-macos-x64
-            name: darwin-x64
           - os: ubuntu-24.04
             target: node20-linux-x64
             name: linux-x64
           - os: ubuntu-24.04-arm
             target: node20-linux-arm64
             name: linux-arm64
-    env:
-      # the binary finds Chrome on the user's machine; no need to download one here
-      PUPPETEER_SKIP_DOWNLOAD: "true"
     steps:
       - uses: actions/checkout@v4
 
@@ -61,11 +58,48 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  # Both macOS targets in one job on purpose: pkg cross-compiles arm64 <-> x64
+  # in about a minute, and hosted macOS runners are scarce enough that a second
+  # concurrent job often never gets picked up and is dropped by the platform.
+  macos:
+    name: darwin-arm64 + darwin-x64
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build binaries
+        run: |
+          set -e
+          make binary PKG_TARGET=node20-macos-arm64 PKG_OUT=release/mdkit-darwin-arm64
+          make binary PKG_TARGET=node20-macos-x64 PKG_OUT=release/mdkit-darwin-x64
+
+      - name: Smoke test
+        run: |
+          set -e
+          for bin in release/mdkit-darwin-arm64 release/mdkit-darwin-x64; do
+            "$bin" --version
+            "$bin" example.md -f html -o smoke
+            file "$bin"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdkit-darwin
+          path: release/mdkit-darwin-*
+          compression-level: 0
+          retention-days: 7
+
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [linux, macos]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -75,8 +109,9 @@ jobs:
       - name: Checksums
         run: |
           cd release
-          sha256sum mdkit-* > SHASUMS256.txt
           ls -lh
+          test "$(ls mdkit-* | wc -l)" -eq 4
+          sha256sum mdkit-* > SHASUMS256.txt
           cat SHASUMS256.txt
 
       - name: Create or publish release
@@ -88,7 +123,6 @@ jobs:
           set -e
           tag="${GITHUB_REF_NAME}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            # a release (e.g. a hand-written draft) already exists for this tag: keep its notes
             gh release upload "$tag" release/* --clobber
             gh release edit "$tag" --draft=false --latest
           else
