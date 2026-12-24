@@ -15,6 +15,9 @@
 # Dependencies (node_modules) are installed automatically on first use.
 # NOTE: always invoke pkg through node_modules/.bin/pkg, never `npx @yao-pkg/pkg`:
 # on npm 11 `npx` mis-parses the scoped name and runs `npm` itself instead.
+# pkg is pinned to 6.4.0 (pkg-fetch 3.5.x): pkg-fetch 3.6 ships no prebuilt
+# node20 base binaries for linux/macos-x64, which turns a 1-minute build into
+# a from-source Node build (17+ min) or a hard failure for linux.
 
 PREFIX      ?= /usr/local
 VERSION     := $(shell node -p "require('./package.json').version")
@@ -34,20 +37,8 @@ PKG_TARGET  ?= node20-linux-x64
 endif
 
 PKG_OUT     ?= dist/mdkit
-
-# pkg for macOS targets comes from devDependencies. Linux targets need the
-# 6.4.x line (pkg-fetch 3.5.x): newer pkg-fetch releases have no prebuilt
-# linux base binaries, so it is installed into its own gitignored prefix.
-PKG_VERSION_LINUX := @yao-pkg/pkg@6.4.0
-PKG_LINUX_DIR    ?= .pkg-linux
-DEPS_STAMP       := node_modules/.package-lock.json
-PKG_LOCAL        := node_modules/.bin/pkg
-PKG_LINUX        := $(PKG_LINUX_DIR)/node_modules/.bin/pkg
-ifeq ($(findstring -linux-,$(PKG_TARGET)),-linux-)
-PKG := $(PKG_LINUX)
-else
-PKG := $(PKG_LOCAL)
-endif
+DEPS_STAMP  := node_modules/.package-lock.json
+PKG         := node_modules/.bin/pkg
 
 # name:pkg-target pairs used by `binaries`
 PKG_PLATFORMS = darwin-arm64:node20-macos-arm64 \
@@ -65,13 +56,8 @@ $(DEPS_STAMP): package.json package-lock.json
 	npm install --no-fund --no-audit
 
 # runs only when the file is missing (fresh clone, or after make clean)
-$(PKG_LOCAL): | $(DEPS_STAMP)
+$(PKG): | $(DEPS_STAMP)
 	@test -x $@ || npm install --no-fund --no-audit
-
-$(PKG_LINUX):
-	@mkdir -p $(PKG_LINUX_DIR)
-	@printf '{"name":"mdkit-pkg-linux","private":true}\n' > $(PKG_LINUX_DIR)/package.json
-	npm install --prefix $(PKG_LINUX_DIR) --no-fund --no-audit $(PKG_VERSION_LINUX)
 
 build: $(DEPS_STAMP)
 	npx tsc -p tsconfig.json
@@ -86,16 +72,12 @@ binary: build $(PKG)
 	@ls -lh $(PKG_OUT)
 
 # all platform binaries for release
-binaries: build $(PKG_LOCAL) $(PKG_LINUX)
+binaries: build $(PKG)
 	@set -e; mkdir -p release; \
-	build_one() { \
-		echo "==> building release/mdkit-$$2 ($$3)"; \
-		"$$1" . --target $$3 --output release/mdkit-$$2; \
-	}; \
 	for entry in $(PKG_PLATFORMS); do \
 		name=$${entry%%:*}; target=$${entry#*:}; \
-		if [ "$${target#node20-linux-}" != "$$target" ]; then tool=$(PKG_LINUX); else tool=$(PKG_LOCAL); fi; \
-		build_one "$$tool" "$$name" "$$target"; \
+		echo "==> building release/mdkit-$$name ($$target)"; \
+		$(PKG) . --target $$target --output release/mdkit-$$name; \
 	done; \
 	(cd release && shasum -a 256 mdkit-* > SHASUMS256.txt); \
 	ls -lh release/
@@ -108,15 +90,22 @@ install: binary
 uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/bin/mdkit
 
-# requires `gh auth login`; tag v$(VERSION) must point at the current HEAD
+# requires `gh auth login`; tag v$(VERSION) must point at the current HEAD.
+# If a release for that tag already exists (e.g. a hand-written draft), its
+# notes are kept: assets are uploaded and the draft is published.
 release: binaries
 	@git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null || \
 		{ echo "error: tag v$(VERSION) does not exist (run: git tag v$(VERSION) && git push origin v$(VERSION))"; exit 1; }
 	@[ "$$(git rev-list -n1 v$(VERSION))" = "$$(git rev-parse HEAD)" ] || \
 		{ echo "error: HEAD does not match tag v$(VERSION); binaries would not match the release"; exit 1; }
-	gh release create v$(VERSION) release/mdkit-* release/SHASUMS256.txt \
-		--title "v$(VERSION)" \
-		--generate-notes
+	@if gh release view v$(VERSION) >/dev/null 2>&1; then \
+		gh release upload v$(VERSION) release/mdkit-* release/SHASUMS256.txt --clobber && \
+		gh release edit v$(VERSION) --draft=false --latest; \
+	else \
+		gh release create v$(VERSION) release/mdkit-* release/SHASUMS256.txt \
+			--title "v$(VERSION)" \
+			--generate-notes; \
+	fi
 
 clean:
-	rm -rf dist out release $(PKG_LINUX_DIR)
+	rm -rf dist out release

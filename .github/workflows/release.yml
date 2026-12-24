@@ -21,7 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15-arm64
+          # both macOS targets on one Intel runner image: pkg cross-compiles
+          # arm64 <-> x64 on macOS in about a minute with prebuilt base binaries
+          - os: macos-15
             target: node20-macos-arm64
             name: darwin-arm64
           - os: macos-15
@@ -50,6 +52,7 @@ jobs:
         run: |
           ./release/mdkit-${{ matrix.name }} --version
           ./release/mdkit-${{ matrix.name }} example.md -f html -o smoke
+          file release/mdkit-${{ matrix.name }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -76,10 +79,16 @@ jobs:
           ls -lh
           cat SHASUMS256.txt
 
-      - name: Create release
+      - name: Create or publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" release/* \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes
+          set -e
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # a release (e.g. a hand-written draft) already exists for this tag: keep its notes
+            gh release upload "$tag" release/* --clobber
+            gh release edit "$tag" --draft=false --latest
+          else
+            gh release create "$tag" release/* --title "$tag" --generate-notes
+          fi
